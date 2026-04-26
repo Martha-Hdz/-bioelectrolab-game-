@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BioElectroLab – STEM Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+/* ══ TOKENS ══ */
+:root {
+  --bg:       #020B18;
+  --surface:  #061525;
+  --panel:    #0A1E35;
+  --blue:     #0D6EFD;
+  --cyan:     #00D4FF;
+  --green:    #00FF9C;
+  --amber:    #FFB800;
+  --red:      #FF3B5C;
+  --white:    #E8F4FF;
+  --muted:    #5A7A99;
+  --glow-c:   rgba(0,212,255,0.18);
+  --glow-g:   rgba(0,255,156,0.18);
+}
+
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+html { height:100%; }
+body {
+  min-height:100vh;
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Exo 2', sans-serif;
+  overflow-x: hidden;
+}
+
+/* ══ SCANLINES & GRID ══ */
+body::before {
+  content:'';
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,
+      transparent, transparent 3px,
+      rgba(0,212,255,0.012) 3px, rgba(0,212,255,0.012) 4px);
+}
+body::after {
+  content:'';
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.028) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* ══ SCREENS ══ */
+.screen { display:none; position:relative; z-index:2; min-height:100vh; }
+.screen.active { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+
+/* ══════════════════════════════════
+   SCREEN 1 – SPLASH / PORTADA
+══════════════════════════════════ */
+#screen-splash {
+  text-align:center;
+  gap:24px;
+}
+
+.splash-bg {
+  position:absolute; inset:0; overflow:hidden; pointer-events:none;
+}
+.orb {
+  position:absolute; border-radius:50%;
+  animation: orbFloat 8s ease-in-out infinite;
+}
+.orb1 { width:500px;height:500px; background:radial-gradient(circle,rgba(0,212,255,0.12),transparent 70%); top:-150px;left:-100px; }
+.orb2 { width:400px;height:400px; background:radial-gradient(circle,rgba(0,255,156,0.09),transparent 70%); bottom:-100px;right:-80px; animation-delay:-4s; }
+.orb3 { width:260px;height:260px; background:radial-gradient(circle,rgba(255,184,0,0.07),transparent 70%); top:40%;right:5%; animation-delay:-2s; }
+
+@keyframes orbFloat {
+  0%,100% { transform:translate(0,0); }
+  50%      { transform:translate(20px,-30px); }
+}
+
+.splash-logo {
+  position:relative;
+  display:inline-block;
+  margin-bottom:8px;
+}
+.splash-logo-ring {
+  position:absolute; inset:-20px;
+  border:1px solid rgba(0,212,255,0.25);
+  border-radius:50%;
+  animation: spinRing 20s linear infinite;
+}
+.splash-logo-ring::before {
+  content:'';
+  position:absolute; top:-4px; left:50%;
+  width:8px;height:8px;
+  background:var(--cyan); border-radius:50%;
+  box-shadow: 0 0 14px var(--cyan);
+  transform: translateX(-50%);
+}
+@keyframes spinRing { to { transform: rotate(360deg); } }
+
+.splash-icon {
+  font-size:4.5rem;
+  animation: iconPulse 2.5s ease-in-out infinite;
+}
+@keyframes iconPulse {
+  0%,100% { filter:drop-shadow(0 0 12px rgba(0,212,255,0.5)); }
+  50%      { filter:drop-shadow(0 0 28px rgba(0,255,156,0.7)); }
+}
+
+.splash-title {
+  font-family:'Orbitron',monospace;
+  font-size:clamp(2.4rem,7vw,5rem);
+  font-weight:900;
+  letter-spacing:6px;
+  background:linear-gradient(135deg, var(--cyan) 0%, var(--white) 50%, var(--green) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  text-shadow:none;
+  line-height:1;
+}
+
+.splash-sub {
+  font-size:1rem;
+  color:var(--muted);
+  letter-spacing:3px;
+  text-transform:uppercase;
+  font-weight:300;
+}
+
+.stem-badge {
+  display:inline-flex; align-items:center; gap:10px;
+  border:1px solid rgba(0,212,255,0.25);
+  background:rgba(0,212,255,0.06);
+  padding:8px 20px; border-radius:100px;
+  font-family:'Orbitron',monospace;
+  font-size:0.65rem; letter-spacing:4px; color:var(--cyan);
+}
+
+.splash-desc {
+  max-width:480px;
+  font-size:0.95rem; color:var(--muted); line-height:1.7;
+}
+
+/* ══ BOTÓN PRINCIPAL ══ */
+.btn-primary {
+  display:inline-flex; align-items:center; gap:12px;
+  background:linear-gradient(135deg,rgba(0,212,255,0.15),rgba(0,255,156,0.08));
+  border:1px solid var(--cyan);
+  color:var(--cyan);
+  font-family:'Orbitron',monospace; font-size:0.85rem; font-weight:700;
+  letter-spacing:3px; padding:16px 40px; border-radius:6px;
+  cursor:pointer; position:relative; overflow:hidden;
+  transition: all 0.3s;
+}
+.btn-primary::before {
+  content:'';
+  position:absolute; inset:0;
+  background:linear-gradient(135deg,rgba(0,212,255,0.2),rgba(0,255,156,0.12));
+  opacity:0; transition:opacity 0.3s;
+}
+.btn-primary:hover::before { opacity:1; }
+.btn-primary:hover {
+  box-shadow:0 0 32px rgba(0,212,255,0.35), 0 0 64px rgba(0,212,255,0.12);
+  transform:translateY(-2px);
+}
+.btn-primary:active { transform:translateY(0); }
+.btn-arrow { font-size:1.2rem; transition:transform 0.3s; }
+.btn-primary:hover .btn-arrow { transform:translateX(5px); }
+
+/* ══ STATS ROW (SPLASH) ══ */
+.stats-row {
+  display:flex; gap:32px; flex-wrap:wrap; justify-content:center;
+}
+.stat-chip {
+  text-align:center;
+  border:1px solid rgba(255,255,255,0.07);
+  background:rgba(255,255,255,0.03);
+  padding:14px 24px; border-radius:10px;
+  min-width:100px;
+}
+.stat-num {
+  font-family:'Orbitron',monospace; font-size:1.5rem; font-weight:700;
+  color:var(--cyan); display:block;
+}
+.stat-lbl { font-size:0.7rem; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
+
+/* ══════════════════════════════════
+   SCREEN 2 – GAME
+══════════════════════════════════ */
+#screen-game {
+  justify-content:flex-start;
+  padding-top:16px; gap:0;
+}
+
+/* HUD BAR */
+.hud {
+  width:100%; max-width:900px;
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:8px;
+  padding:12px 20px;
+  background:rgba(6,21,37,0.9);
+  border:1px solid rgba(0,212,255,0.12);
+  border-radius:14px;
+  backdrop-filter:blur(8px);
+  margin-bottom:16px;
+}
+
+.hud-block { display:flex; flex-direction:column; align-items:center; }
+.hud-label { font-family:'Orbitron',monospace; font-size:0.5rem; letter-spacing:4px; color:var(--muted); text-transform:uppercase; }
+.hud-value { font-family:'Orbitron',monospace; font-size:1rem; font-weight:700; color:var(--cyan); }
+.hud-lives { font-size:1.1rem; letter-spacing:4px; }
+
+/* XP BAR */
+.xp-bar-wrap { flex:1; min-width:140px; padding:0 8px; }
+.xp-label { font-family:'Orbitron',monospace; font-size:0.5rem; letter-spacing:3px; color:var(--muted); text-transform:uppercase; margin-bottom:4px; }
+.xp-track {
+  height:6px; background:rgba(0,212,255,0.1); border-radius:4px; overflow:hidden;
+  border:1px solid rgba(0,212,255,0.15);
+}
+.xp-fill {
+  height:100%; width:0%;
+  background:linear-gradient(90deg,var(--blue),var(--cyan));
+  border-radius:4px;
+  transition:width 0.8s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 0 10px rgba(0,212,255,0.5);
+}
+
+/* GAME CARD */
+.game-card {
+  width:100%; max-width:900px;
+  background:var(--panel);
+  border:1px solid rgba(0,212,255,0.13);
+  border-radius:20px;
+  overflow:hidden;
+  position:relative;
+}
+
+.game-card-top {
+  height:4px;
+  background:linear-gradient(90deg,var(--blue),var(--cyan),var(--green));
+}
+
+.game-card-body { padding:28px 32px 24px; }
+
+/* NIVEL BADGE */
+.nivel-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  border:1px solid rgba(0,212,255,0.2);
+  background:rgba(0,212,255,0.06);
+  padding:5px 14px; border-radius:100px;
+  font-family:'Orbitron',monospace; font-size:0.65rem;
+  letter-spacing:3px; color:var(--cyan);
+  margin-bottom:16px;
+}
+.nivel-dot { width:6px;height:6px;background:var(--cyan);border-radius:50%; animation:blink 1.4s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* PROGRESS DOTS */
+.progress-dots { display:flex; gap:6px; margin-bottom:20px; }
+.dot {
+  width:28px; height:6px; border-radius:3px;
+  background:rgba(0,212,255,0.12);
+  border:1px solid rgba(0,212,255,0.18);
+  transition:all 0.4s;
+}
+.dot.done  { background:var(--green); border-color:var(--green); box-shadow:0 0 8px rgba(0,255,156,0.5); }
+.dot.active{ background:var(--cyan);  border-color:var(--cyan);  box-shadow:0 0 8px rgba(0,212,255,0.5); animation:dotPulse 1s ease-in-out infinite; }
+@keyframes dotPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+/* PREGUNTA */
+.pregunta-text {
+  font-size:clamp(1rem,2.5vw,1.2rem);
+  font-weight:600; line-height:1.6;
+  color:var(--white);
+  margin-bottom:24px;
+  white-space:pre-line;
+  min-height:60px;
+}
+
+/* OPCIONES */
+.opciones { display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+
+.opcion-btn {
+  display:flex; align-items:center; gap:14px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(0,212,255,0.15);
+  border-radius:12px;
+  padding:14px 20px;
+  cursor:pointer; text-align:left;
+  font-family:'Exo 2',sans-serif; font-size:0.95rem;
+  color:var(--white);
+  transition:all 0.25s;
+  position:relative; overflow:hidden;
+}
+.opcion-btn:hover:not(:disabled) {
+  border-color:var(--cyan);
+  background:rgba(0,212,255,0.07);
+  transform:translateX(6px);
+  box-shadow:0 0 20px rgba(0,212,255,0.12);
+}
+.opcion-btn:disabled { cursor:default; }
+.opcion-btn.correct {
+  border-color:var(--green); background:rgba(0,255,156,0.1);
+  box-shadow:0 0 24px rgba(0,255,156,0.2);
+  animation:correctPop 0.4s ease;
+}
+.opcion-btn.wrong {
+  border-color:var(--red); background:rgba(255,59,92,0.1);
+  animation:shake 0.4s ease;
+}
+@keyframes correctPop {
+  0%   { transform:scale(1); }
+  40%  { transform:scale(1.03); }
+  100% { transform:scale(1); }
+}
+@keyframes shake {
+  0%,100% { transform:translateX(0); }
+  25%     { transform:translateX(-8px); }
+  75%     { transform:translateX(8px); }
+}
+
+.opcion-key {
+  width:28px;height:28px; flex-shrink:0;
+  background:rgba(0,212,255,0.1);
+  border:1px solid rgba(0,212,255,0.25);
+  border-radius:6px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Orbitron',monospace; font-size:0.65rem; font-weight:700; color:var(--cyan);
+  transition:all 0.25s;
+}
+.opcion-btn:hover:not(:disabled) .opcion-key,
+.opcion-btn.correct .opcion-key { background:var(--cyan); color:var(--bg); border-color:var(--cyan); }
+.opcion-btn.wrong .opcion-key { background:var(--red); color:#fff; border-color:var(--red); }
+
+/* BOTTOM ROW */
+.game-bottom {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:12px;
+  padding-top:12px;
+  border-top:1px solid rgba(0,212,255,0.08);
+}
+
+/* IA HINT BUTTON */
+.btn-hint {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(255,184,0,0.07);
+  border:1px solid rgba(255,184,0,0.3);
+  color:var(--amber); border-radius:8px;
+  padding:9px 18px;
+  font-family:'Orbitron',monospace; font-size:0.65rem; letter-spacing:2px;
+  cursor:pointer; transition:all 0.25s;
+}
+.btn-hint:hover { background:rgba(255,184,0,0.15); box-shadow:0 0 16px rgba(255,184,0,0.2); }
+.btn-hint:disabled { opacity:0.4; cursor:not-allowed; }
+.hint-icon { font-size:1rem; }
+
+.hint-cost { font-size:0.6rem; color:rgba(255,184,0,0.6); letter-spacing:1px; }
+
+/* FEEDBACK IA */
+.ai-feedback {
+  width:100%; max-width:900px;
+  background:rgba(255,184,0,0.05);
+  border:1px solid rgba(255,184,0,0.2);
+  border-left:3px solid var(--amber);
+  border-radius:12px;
+  padding:16px 20px;
+  margin-top:12px;
+  font-size:0.9rem; line-height:1.7; color:rgba(255,230,150,0.9);
+  display:none;
+  animation:fadeSlide 0.4s ease;
+}
+.ai-feedback.visible { display:block; }
+.ai-feedback-header {
+  font-family:'Orbitron',monospace; font-size:0.6rem; letter-spacing:4px;
+  color:var(--amber); margin-bottom:8px;
+  display:flex; align-items:center; gap:8px;
+}
+.ai-thinking {
+  display:inline-flex; gap:4px;
+}
+.ai-thinking span {
+  width:5px;height:5px;background:var(--amber);border-radius:50%;
+  animation:thinking 1.2s ease-in-out infinite;
+}
+.ai-thinking span:nth-child(2){animation-delay:.2s}
+.ai-thinking span:nth-child(3){animation-delay:.4s}
+@keyframes thinking { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+/* ══════════════════════════════════
+   SCREEN 3 – NIVEL COMPLETE
+══════════════════════════════════ */
+#screen-nivel { text-align:center; gap:24px; }
+
+.reward-icon { font-size:5rem; animation:rewardBounce 0.6s ease; }
+@keyframes rewardBounce {
+  0%   { transform:scale(0) rotate(-15deg); }
+  60%  { transform:scale(1.15) rotate(5deg); }
+  100% { transform:scale(1) rotate(0); }
+}
+.reward-title {
+  font-family:'Orbitron',monospace; font-size:1rem; letter-spacing:4px; color:var(--green);
+  text-transform:uppercase;
+}
+.reward-name {
+  font-family:'Orbitron',monospace; font-size:clamp(1.5rem,4vw,2.2rem); font-weight:900;
+  color:var(--white);
+}
+.reward-pts {
+  font-family:'Orbitron',monospace; font-size:2.5rem; font-weight:900;
+  color:var(--amber);
+}
+.reward-pts-label { font-size:0.75rem; letter-spacing:4px; color:var(--muted); text-transform:uppercase; }
+
+/* Stars */
+.stars-row { display:flex; gap:8px; justify-content:center; }
+.star { font-size:2.8rem; animation:starPop 0.5s ease both; }
+.star:nth-child(1){animation-delay:.1s}
+.star:nth-child(2){animation-delay:.3s}
+.star:nth-child(3){animation-delay:.5s}
+@keyframes starPop { 0%{transform:scale(0);opacity:0} 70%{transform:scale(1.2)} 100%{transform:scale(1);opacity:1} }
+
+/* ══════════════════════════════════
+   SCREEN 4 – GAME OVER / WIN
+══════════════════════════════════ */
+#screen-end { text-align:center; gap:20px; }
+
+.end-icon { font-size:5rem; }
+.end-title {
+  font-family:'Orbitron',monospace;
+  font-size:clamp(1.8rem,5vw,3.2rem); font-weight:900; letter-spacing:4px;
+}
+.end-title.win  { color:var(--green); text-shadow:0 0 40px rgba(0,255,156,0.5); }
+.end-title.lose { color:var(--red);   text-shadow:0 0 40px rgba(255,59,92,0.5); }
+.end-score {
+  font-family:'Orbitron',monospace; font-size:clamp(2rem,6vw,4rem); font-weight:900; color:var(--amber);
+}
+.end-score-label { font-size:0.8rem; letter-spacing:4px; color:var(--muted); }
+
+/* Badges earned */
+.badges-earned { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+.badge-chip {
+  border:1px solid rgba(0,255,156,0.25);
+  background:rgba(0,255,156,0.05);
+  padding:10px 18px; border-radius:10px;
+  font-size:0.9rem; color:var(--green);
+}
+
+.btn-secondary {
+  display:inline-flex; align-items:center; gap:10px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.12);
+  color:var(--muted); border-radius:6px;
+  font-family:'Orbitron',monospace; font-size:0.75rem; letter-spacing:2px;
+  padding:12px 28px; cursor:pointer; transition:all 0.25s;
+}
+.btn-secondary:hover { border-color:rgba(255,255,255,0.3); color:var(--white); }
+
+/* ══ PARTICLE CANVAS ══ */
+#particles { position:fixed; inset:0; z-index:1; pointer-events:none; }
+
+/* ══ FLOATING SCORE ══ */
+.float-score {
+  position:fixed; z-index:999;
+  font-family:'Orbitron',monospace; font-size:1.6rem; font-weight:900;
+  pointer-events:none;
+  animation:floatUp 1.2s ease forwards;
+}
+.float-score.plus { color:var(--green); text-shadow:0 0 20px rgba(0,255,156,0.8); }
+.float-score.minus { color:var(--red); text-shadow:0 0 20px rgba(255,59,92,0.8); }
+@keyframes floatUp {
+  0%   { opacity:1; transform:translateY(0) scale(1); }
+  100% { opacity:0; transform:translateY(-80px) scale(1.4); }
+}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:640px){
+  .game-card-body { padding:20px 18px 18px; }
+  .hud { padding:10px 14px; gap:6px; }
+  .stats-row { gap:16px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- ══════════════════════════════════
+     SCREEN 1 – SPLASH
+══════════════════════════════════ -->
+<div id="screen-splash" class="screen active">
+  <div class="splash-bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+
+  <div class="stem-badge">🔬 PROYECTO STEM · IA INTEGRADA</div>
+
+  <div class="splash-logo">
+    <div class="splash-logo-ring"></div>
+    <div class="splash-icon">⚡</div>
+  </div>
+
+  <h1 class="splash-title">BioElectroLab</h1>
+  <p class="splash-sub">Mediciones Eléctricas · ITT</p>
+
+  <p class="splash-desc">
+    Domina los componentes pasivos, puentes de impedancia y dictámenes técnicos en 5 niveles de desafío progresivo. La IA te asiste con pistas inteligentes cuando lo necesites.
+  </p>
+
+  <div class="stats-row">
+    <div class="stat-chip">
+      <span class="stat-num">5</span>
+      <span class="stat-lbl">Niveles</span>
+    </div>
+    <div class="stat-chip">
+      <span class="stat-num">15</span>
+      <span class="stat-lbl">Preguntas</span>
+    </div>
+    <div class="stat-chip">
+      <span class="stat-num">1000</span>
+      <span class="stat-lbl">Puntos</span>
+    </div>
+    <div class="stat-chip">
+      <span class="stat-num">⚡ IA</span>
+      <span class="stat-lbl">Asistente</span>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startGame()">
+    INICIAR MISIÓN <span class="btn-arrow">→</span>
+  </button>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN 2 – GAME
+══════════════════════════════════ -->
+<div id="screen-game" class="screen">
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-block">
+      <span class="hud-label">Puntaje</span>
+      <span class="hud-value" id="hud-score">0</span>
+    </div>
+    <div class="xp-bar-wrap">
+      <div class="xp-label">Progreso XP</div>
+      <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Vidas</span>
+      <span class="hud-lives" id="hud-lives">❤️❤️</span>
+    </div>
+    <div class="hud-block">
+      <span class="hud-label">Nivel</span>
+      <span class="hud-value" id="hud-nivel">1/5</span>
+    </div>
+  </div>
+
+  <!-- CARD -->
+  <div class="game-card">
+    <div class="game-card-top"></div>
+    <div class="game-card-body">
+
+      <div class="nivel-badge">
+        <div class="nivel-dot"></div>
+        <span id="nivel-titulo">Componentes Pasivos</span>
+      </div>
+
+      <div class="progress-dots" id="progress-dots"></div>
+
+      <div class="pregunta-text" id="pregunta-text">Cargando...</div>
+
+      <div class="opciones" id="opciones"></div>
+
+      <div class="game-bottom">
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <button class="btn-hint" id="btn-hint" onclick="pedirPista()">
+            <span class="hint-icon">🤖</span>
+            PISTA IA
+          </button>
+          <span class="hint-cost" id="hint-cost-lbl">Pistas restantes: 3</span>
+        </div>
+        <div style="font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:3px;color:var(--muted);text-align:right;">
+          Instituto Tecnológico<br>de Tijuana
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IA FEEDBACK -->
+  <div class="ai-feedback" id="ai-feedback">
+    <div class="ai-feedback-header">
+      <span>🤖 ASISTENTE IA</span>
+      <div class="ai-thinking" id="ai-thinking">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+    <div id="ai-text"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN 3 – NIVEL COMPLETO
+══════════════════════════════════ -->
+<div id="screen-nivel" class="screen">
+  <div class="stars-row">
+    <div class="star">⭐</div><div class="star">⭐</div><div class="star">⭐</div>
+  </div>
+  <div class="reward-icon" id="reward-icon">🥉</div>
+  <div class="reward-title">¡NIVEL SUPERADO!</div>
+  <div class="reward-name" id="reward-name">Insignia obtenida</div>
+  <div class="reward-pts" id="reward-pts">+100</div>
+  <div class="reward-pts-label">puntos ganados</div>
+  <button class="btn-primary" id="btn-siguiente" onclick="siguienteNivel()">
+    SIGUIENTE NIVEL <span class="btn-arrow">→</span>
+  </button>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN 4 – FIN
+══════════════════════════════════ -->
+<div id="screen-end" class="screen">
+  <div class="end-icon" id="end-icon">🎓</div>
+  <div class="end-title" id="end-title">¡COMPLETADO!</div>
+  <div class="end-score" id="end-score">1000</div>
+  <div class="end-score-label">PUNTOS TOTALES</div>
+  <div class="badges-earned" id="badges-earned"></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+    <button class="btn-primary" onclick="resetGame()">JUGAR DE NUEVO <span class="btn-arrow">↺</span></button>
+    <button class="btn-secondary" onclick="compartir()">COMPARTIR 🏆</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   DATOS DEL JUEGO
+══════════════════════════════════════════════════ */
+const niveles = [
+  {
+    nivel:1, titulo:"Componentes Pasivos",
+    preguntas:[
+      { pregunta:"¿Qué componente se opone al paso de la corriente eléctrica?",
+        opciones:["Capacitor","Resistencia","Inductor"], respuesta:"Resistencia" },
+      { pregunta:"¿Qué componente almacena energía en forma de campo eléctrico?",
+        opciones:["Inductor","Resistencia","Capacitor"], respuesta:"Capacitor" },
+      { pregunta:"¿Qué componente almacena energía en forma de campo magnético?",
+        opciones:["Capacitor","Inductor","Resistencia"], respuesta:"Inductor" }
+    ],
+    recompensa:"🥉 Insignia Componentes Básicos", puntos:100,
+    pistas:[
+      "La Ley de Ohm relaciona voltaje, corriente y este componente. Su unidad es el Ohmio (Ω).",
+      "Se carga y descarga. Se mide en Faradios (F). Piensa en dos placas conductoras separadas.",
+      "Su unidad es el Henrio (H). Cuando la corriente cambia, genera un voltaje opuesto."
+    ]
+  },
+  {
+    nivel:2, titulo:"Medición Directa",
+    preguntas:[
+      { pregunta:"¿Qué instrumento mide R, L y C de forma directa y precisa?",
+        opciones:["Osciloscopio","Medidor LCR","Fuente de voltaje"], respuesta:"Medidor LCR" },
+      { pregunta:"La medición directa de componentes se realiza con:",
+        opciones:["Simulación por software","Instrumentos físicos calibrados","Cálculo teórico"], respuesta:"Instrumentos físicos calibrados" },
+      { pregunta:"¿Qué instrumento básico se usa para medir resistencia en campo?",
+        opciones:["Multímetro Digital","Puente Maxwell","Amplificador operacional"], respuesta:"Multímetro Digital" }
+    ],
+    recompensa:"🔧 Insignia Medición Directa", puntos:150,
+    pistas:[
+      "LCR son las iniciales de los tres componentes pasivos fundamentales. El instrumento lleva ese nombre.",
+      "La simulación sirve para diseño, pero no reemplaza a la verificación con instrumentos reales.",
+      "Es el instrumento más versátil del laboratorio. Mide voltaje, corriente y resistencia."
+    ]
+  },
+  {
+    nivel:3, titulo:"Puentes de Impedancia",
+    preguntas:[
+      { pregunta:"¿Qué puente de impedancia se usa para medir inductancia (L)?",
+        opciones:["Schering","Maxwell","Kelvin"], respuesta:"Maxwell" },
+      { pregunta:"¿Qué puente de impedancia se utiliza para medir capacitancia (C)?",
+        opciones:["Maxwell","Schering","Wheatstone"], respuesta:"Schering" },
+      { pregunta:"¿Por qué se prefieren los puentes de impedancia sobre métodos directos?",
+        opciones:["Mayor precisión y reducción de errores sistemáticos","Por su menor costo","Por su menor tamaño y portabilidad"],
+        respuesta:"Mayor precisión y reducción de errores sistemáticos" }
+    ],
+    recompensa:"🏅 Insignia Puentes de Impedancia", puntos:200,
+    pistas:[
+      "James Clerk Maxwell diseñó este puente en el s.XIX. Mide el componente asociado a campos magnéticos.",
+      "Carl Heinrich Schering desarrolló este puente para medir el componente que almacena carga eléctrica.",
+      "Los puentes se equilibran (null detection), eliminando errores del instrumento de medición."
+    ]
+  },
+  {
+    nivel:4, titulo:"Tolerancia y Frecuencia de Corte",
+    preguntas:[
+      { pregunta:"La frecuencia de corte de un filtro RC depende de:",
+        opciones:["Voltaje de alimentación","Resistencia (R) y Capacitancia (C)","Corriente de entrada"],
+        respuesta:"Resistencia (R) y Capacitancia (C)" },
+      { pregunta:"Un componente con tolerancia fuera de norma en un ECG puede causar:",
+        opciones:["Pérdida o distorsión de bioseñal","Ahorro de energía del sistema","Mayor estabilidad del circuito"],
+        respuesta:"Pérdida o distorsión de bioseñal" },
+      { pregunta:"En equipos médicos, ¿qué se afecta clínicamente por tolerancias fuera de norma?",
+        opciones:["El diagnóstico del paciente","El diseño mecánico del equipo","El peso y dimensiones del equipo"],
+        respuesta:"El diagnóstico del paciente" }
+    ],
+    recompensa:"🧪 Insignia Análisis Clínico", puntos:250,
+    pistas:[
+      "fc = 1 / (2π·R·C). Si R o C cambian por tolerancia, la frecuencia de corte se desplaza.",
+      "Un ECG registra señales de 0.05 Hz a 150 Hz. Un filtro desajustado corta frecuencias vitales.",
+      "En medicina, un diagnóstico erróneo por falla de equipo puede poner en riesgo la vida del paciente."
+    ]
+  },
+  {
+    nivel:5, titulo:"Dictamen Técnico-Ético",
+    preguntas:[
+      { pregunta:"Cable de paciente medido: 98 MΩ ±2%\nLímite IEC 60601-1: ≥ 100 MΩ\n\n¿Cuál es el dictamen correcto?",
+        opciones:["APROBADO","NO APROBADO","Requiere segunda revisión"], respuesta:"NO APROBADO" },
+      { pregunta:"¿Cuándo se emite un dictamen NO APROBADO?",
+        opciones:["Siempre que el cliente lo solicite","Solo cuando el componente no cumple la norma vigente","Depende del costo del componente"],
+        respuesta:"Solo cuando el componente no cumple la norma vigente" },
+      { pregunta:"Rechazar un componente inseguro aplica el principio bioético de:",
+        opciones:["Beneficencia","No maleficencia","Justicia distributiva"],
+        respuesta:"No maleficencia" }
+    ],
+    recompensa:"🎓 Dictamen Profesional Emitido", puntos:300,
+    pistas:[
+      "98 MΩ < 100 MΩ. Aunque la diferencia parezca pequeña, en normas técnicas no hay 'casi cumple'.",
+      "La norma IEC 60601-1 es el estándar mundial para seguridad eléctrica en equipos médicos.",
+      "'Primum non nocere' – primero no hacer daño. Es el principio más antiguo de la ética médica."
+    ]
+  }
+];
+
+/* ══════════════════════════════════════════════════
+   ESTADO DEL JUEGO
+══════════════════════════════════════════════════ */
+let nivelIdx = 0, preguntaIdx = 0, puntaje = 0, vidas = 2;
+let pistasRestantes = 3, pisando = false;
+let badgesGanados = [], respondido = false;
+
+/* ══════════════════════════════════════════════════
+   PARTÍCULAS
+══════════════════════════════════════════════════ */
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+for (let i = 0; i < 55; i++) {
+  particles.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 1.5 + 0.3,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    a: Math.random() * 0.5 + 0.1,
+    col: Math.random() > 0.5 ? '0,212,255' : '0,255,156'
+  });
+}
+
+function animParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+    if (p.y < 0) p.y = canvas.height;
+    if (p.y > canvas.height) p.y = 0;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${p.col},${p.a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(animParticles);
+}
+animParticles();
+
+/* ══════════════════════════════════════════════════
+   NAVEGACIÓN DE PANTALLAS
+══════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ══════════════════════════════════════════════════
+   JUEGO
+══════════════════════════════════════════════════ */
+function startGame() {
+  nivelIdx = 0; preguntaIdx = 0; puntaje = 0; vidas = 2;
+  pistasRestantes = 3; badgesGanados = [];
+  showScreen('screen-game');
+  cargarPregunta();
+}
+
+function cargarPregunta() {
+  respondido = false;
+  const nivel = niveles[nivelIdx];
+  const p = nivel.preguntas[preguntaIdx];
+
+  document.getElementById('nivel-titulo').textContent = `Nv.${nivel.nivel} – ${nivel.titulo}`;
+  document.getElementById('hud-nivel').textContent = `${nivel.nivel}/5`;
+  document.getElementById('hud-score').textContent = puntaje;
+  document.getElementById('hud-lives').textContent = '❤️'.repeat(vidas);
+
+  // XP
+  const totalXP = nivelIdx * 3 + preguntaIdx;
+  const maxXP = 15;
+  document.getElementById('xp-fill').style.width = (totalXP / maxXP * 100) + '%';
+
+  // Dots
+  const dotsEl = document.getElementById('progress-dots');
+  dotsEl.innerHTML = '';
+  nivel.preguntas.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < preguntaIdx ? ' done' : i === preguntaIdx ? ' active' : '');
+    dotsEl.appendChild(d);
+  });
+
+  document.getElementById('pregunta-text').textContent = p.pregunta;
+
+  // Hint
+  document.getElementById('hint-cost-lbl').textContent = `Pistas restantes: ${pistasRestantes}`;
+  document.getElementById('btn-hint').disabled = pistasRestantes <= 0;
+
+  // Opciones
+  const opcionesEl = document.getElementById('opciones');
+  opcionesEl.innerHTML = '';
+  const keys = ['A','B','C'];
+  p.opciones.forEach((op, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opcion-btn';
+    btn.innerHTML = `<span class="opcion-key">${keys[i]}</span><span>${op}</span>`;
+    btn.onclick = () => responder(op, btn);
+    opcionesEl.appendChild(btn);
+  });
+
+  // Ocultar feedback IA
+  const fb = document.getElementById('ai-feedback');
+  fb.classList.remove('visible');
+  document.getElementById('ai-text').textContent = '';
+}
+
+function responder(respuesta, btnEl) {
+  if (respondido) return;
+  respondido = true;
+
+  const nivel = niveles[nivelIdx];
+  const p = nivel.preguntas[preguntaIdx];
+  const correcta = p.respuesta;
+
+  // Deshabilitar todos
+  document.querySelectorAll('.opcion-btn').forEach(b => b.disabled = true);
+
+  if (respuesta === correcta) {
+    btnEl.classList.add('correct');
+    spawnFloatScore('+' + Math.round(nivel.puntos / nivel.preguntas.length), 'plus');
+    setTimeout(() => avanzar(), 900);
+  } else {
+    btnEl.classList.add('wrong');
+    // Marcar correcta
+    document.querySelectorAll('.opcion-btn').forEach(b => {
+      if (b.querySelector('span:last-child').textContent === correcta) b.classList.add('correct');
+    });
+    vidas--;
+    document.getElementById('hud-lives').textContent = '❤️'.repeat(Math.max(0, vidas));
+    spawnFloatScore('−1 ❤️', 'minus');
+
+    if (vidas <= 0) {
+      setTimeout(() => gameOver(), 1100);
+    } else {
+      setTimeout(() => avanzar(), 1200);
+    }
+  }
+}
+
+function avanzar() {
+  preguntaIdx++;
+  const nivel = niveles[nivelIdx];
+
+  if (preguntaIdx < nivel.preguntas.length) {
+    cargarPregunta();
+  } else {
+    // Nivel completado
+    puntaje += nivel.puntos;
+    badgesGanados.push(nivel.recompensa);
+    mostrarNivelCompleto(nivel);
+  }
+}
+
+function mostrarNivelCompleto(nivel) {
+  document.getElementById('reward-icon').textContent = nivel.recompensa.split(' ')[0];
+  document.getElementById('reward-name').textContent = nivel.recompensa.replace(/^\S+\s/,'');
+  document.getElementById('reward-pts').textContent = `+${nivel.puntos}`;
+  showScreen('screen-nivel');
+}
+
+function siguienteNivel() {
+  nivelIdx++;
+  preguntaIdx = 0;
+
+  if (nivelIdx >= niveles.length) {
+    gameWin();
+  } else {
+    showScreen('screen-game');
+    cargarPregunta();
+  }
+}
+
+function gameOver() {
+  document.getElementById('end-icon').textContent = '💀';
+  document.getElementById('end-title').textContent = 'JUEGO TERMINADO';
+  document.getElementById('end-title').className = 'end-title lose';
+  document.getElementById('end-score').textContent = puntaje;
+  renderBadges();
+  showScreen('screen-end');
+}
+
+function gameWin() {
+  document.getElementById('end-icon').textContent = '🎓';
+  document.getElementById('end-title').textContent = '¡MISIÓN COMPLETA!';
+  document.getElementById('end-title').className = 'end-title win';
+  document.getElementById('end-score').textContent = puntaje;
+  renderBadges();
+  showScreen('screen-end');
+}
+
+function renderBadges() {
+  const el = document.getElementById('badges-earned');
+  el.innerHTML = badgesGanados.map(b =>
+    `<div class="badge-chip">${b}</div>`
+  ).join('');
+}
+
+function resetGame() { startGame(); }
+
+function compartir() {
+  const txt = `🔬 BioElectroLab – Completé el reto con ${puntaje} puntos!\n${badgesGanados.join(' · ')}\n#STEM #ITT #BioElectroLab`;
+  if (navigator.share) {
+    navigator.share({ title:'BioElectroLab', text: txt });
+  } else {
+    navigator.clipboard.writeText(txt).then(() => alert('¡Resultado copiado!'));
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   PISTA IA (Claude API)
+══════════════════════════════════════════════════ */
+async function pedirPista() {
+  if (pistasRestantes <= 0 || respondido) return;
+  pistasRestantes--;
+  document.getElementById('hint-cost-lbl').textContent = `Pistas restantes: ${pistasRestantes}`;
+  if (pistasRestantes <= 0) document.getElementById('btn-hint').disabled = true;
+
+  const nivel = niveles[nivelIdx];
+  const p = nivel.preguntas[preguntaIdx];
+  const pistaLocal = nivel.pistas[preguntaIdx];
+
+  const fb = document.getElementById('ai-feedback');
+  const aiText = document.getElementById('ai-text');
+  const aiThinking = document.getElementById('ai-thinking');
+
+  fb.classList.add('visible');
+  aiThinking.style.display = 'inline-flex';
+  aiText.textContent = '';
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: "Eres un tutor de Mediciones Eléctricas para estudiantes de Ingeniería Biomédica del ITT. Das pistas breves (2-3 oraciones), sin revelar la respuesta directamente. Usa lenguaje claro, amigable y con emojis científicos. Siempre en español.",
+        messages: [{
+          role: "user",
+          content: `Pregunta del juego: "${p.pregunta}"\nOpciones: ${p.opciones.join(', ')}\nDa una pista útil sin revelar la respuesta.`
+        }]
+      })
+    });
+    const data = await response.json();
+    aiThinking.style.display = 'none';
+    const msg = data.content?.[0]?.text || pistaLocal;
+    typewriter(aiText, msg);
+  } catch {
+    aiThinking.style.display = 'none';
+    typewriter(aiText, pistaLocal);
+  }
+}
+
+function typewriter(el, text, i = 0) {
+  if (i < text.length) {
+    el.textContent += text[i];
+    setTimeout(() => typewriter(el, text, i + 1), 18);
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   FLOATING SCORE
+══════════════════════════════════════════════════ */
+function spawnFloatScore(text, cls) {
+  const el = document.createElement('div');
+  el.className = `float-score ${cls}`;
+  el.textContent = text;
+  el.style.left = (window.innerWidth / 2 - 40) + 'px';
+  el.style.top  = (window.innerHeight / 2) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+</script>
+</body>
+</html>
